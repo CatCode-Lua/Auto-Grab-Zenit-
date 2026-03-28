@@ -1,0 +1,148 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+if PlayerGui:FindFirstChild("ZenitHub") then PlayerGui.ZenitHub:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ZenitHub"; ScreenGui.ResetOnSpawn = false; ScreenGui.Parent = PlayerGui
+
+-- ==========================================
+--  PANTALLA DE ENTRADA (SOLO LETRAS FLOTANDO)
+-- ==========================================
+local SplashContainer = Instance.new("Frame")
+SplashContainer.Size = UDim2.fromScale(1, 1); SplashContainer.BackgroundTransparency = 1; SplashContainer.ZIndex = 100; SplashContainer.Parent = ScreenGui
+
+local SplashTitle = Instance.new("TextLabel")
+SplashTitle.Size = UDim2.new(1, 0, 0, 100); SplashTitle.Position = UDim2.fromScale(0, 0.45)
+SplashTitle.BackgroundTransparency = 1; SplashTitle.Text = "Zenit Hub Premium\nBy RetroScripts"
+SplashTitle.Font = Enum.Font.GothamBold; SplashTitle.TextSize = 45; SplashTitle.TextColor3 = Color3.fromRGB(255, 215, 0)
+SplashTitle.TextTransparency = 1; SplashTitle.Parent = SplashContainer
+
+task.spawn(function()
+    TweenService:Create(SplashTitle, TweenInfo.new(0.8), {TextTransparency = 0}):Play()
+    task.wait(2)
+    TweenService:Create(SplashTitle, TweenInfo.new(0.8), {TextTransparency = 1}):Play()
+    task.wait(0.8); SplashContainer:Destroy()
+end)
+
+-- ==========================================
+--  UI COMPACTA PREMIUM
+-- ==========================================
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 210, 0, 95); Main.Position = UDim2.new(0.5, -105, 0.5, -47)
+Main.BackgroundColor3 = Color3.fromRGB(15, 15, 22); Main.BorderSizePixel = 0; Main.Visible = false; Main.ClipsDescendants = true; Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 10)
+
+local Header = Instance.new("Frame")
+Header.Size = UDim2.new(1, 0, 0, 32); Header.BackgroundTransparency = 1; Header.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Text = "Zenit Hub"; Title.Size = UDim2.new(0, 80, 1, 0); Title.Position = UDim2.new(0, 12, 0, 0)
+Title.Font = Enum.Font.GothamBold; Title.TextColor3 = Color3.fromRGB(240, 240, 255); Title.TextSize = 15; Title.BackgroundTransparency = 1; Title.TextXAlignment = "Left"; Title.Parent = Header
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Text = "×"; MinBtn.Size = UDim2.new(0, 30, 0, 30); MinBtn.Position = UDim2.new(1, -35, 0, 0)
+MinBtn.Font = Enum.Font.GothamBold; MinBtn.TextSize = 22; MinBtn.TextColor3 = Color3.fromRGB(200, 200, 200); MinBtn.BackgroundTransparency = 1; MinBtn.Parent = Header
+
+local PremiumLabel = Instance.new("TextLabel")
+PremiumLabel.Text = "Premium"; PremiumLabel.Size = UDim2.new(0, 50, 0, 12); PremiumLabel.Position = UDim2.new(0, 12, 0, 28)
+PremiumLabel.Font = Enum.Font.GothamBold; PremiumLabel.TextSize = 8; PremiumLabel.BackgroundTransparency = 1; PremiumLabel.TextColor3 = Color3.fromRGB(255, 215, 0); PremiumLabel.Parent = Main
+
+local Toggle = Instance.new("TextButton")
+Toggle.Size = UDim2.new(0, 34, 0, 17); Toggle.Position = UDim2.new(1, -46, 0, 60); Toggle.BackgroundColor3 = Color3.fromRGB(40, 40, 55); Toggle.Text = ""; Toggle.Parent = Main
+Instance.new("UICorner", Toggle).CornerRadius = UDim.new(1, 0)
+
+local Knob = Instance.new("Frame")
+Knob.Size = UDim2.new(0, 11, 0, 11); Knob.Position = UDim2.fromOffset(3, 3); Knob.BackgroundColor3 = Color3.fromRGB(220, 220, 220); Knob.Parent = Toggle
+Instance.new("UICorner", Knob).CornerRadius = UDim.new(1, 0)
+
+local FeatureText = Instance.new("TextLabel")
+FeatureText.Text = "Auto-Grab"; FeatureText.Size = UDim2.new(0, 100, 0, 20); FeatureText.Position = UDim2.new(0, 12, 0, 58)
+FeatureText.Font = Enum.Font.GothamSemibold; FeatureText.TextColor3 = Color3.fromRGB(255, 255, 255); FeatureText.TextSize = 13; FeatureText.BackgroundTransparency = 1; FeatureText.TextXAlignment = "Left"; FeatureText.Parent = Main
+
+-- ==========================================
+--  SISTEMA DE ROBO (OPTIMIZADO)
+-- ==========================================
+local isEnabled = false
+
+local function getNearestPrompt()
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    local plots = workspace:FindFirstChild("Plots")
+    if not hrp or not plots then return nil end
+    
+    local nearest = nil
+    local minDist = math.huge
+    
+    for _, obj in pairs(plots:GetDescendants()) do
+        if obj:IsA("ProximityPrompt") and obj.Enabled and obj.ActionText == "Steal" then
+            local parent = obj.Parent
+            local pos = (parent:IsA("BasePart") and parent.Position) or (parent:IsA("Attachment") and parent.WorldPosition)
+            if pos then
+                local dist = (hrp.Position - pos).Magnitude
+                if dist <= obj.MaxActivationDistance and dist < minDist then
+                    minDist = dist
+                    nearest = obj
+                end
+            end
+        end
+    end
+    return nearest
+end
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if isEnabled then
+            local prompt = getNearestPrompt()
+            if prompt then
+                local oldHold = prompt.HoldDuration
+                prompt.HoldDuration = 0
+                if fireproximityprompt then
+                    fireproximityprompt(prompt, 1)
+                else
+                    prompt:InputHoldBegin()
+                    prompt:InputHoldEnd()
+                end
+                task.wait(0.1)
+                prompt.HoldDuration = oldHold
+            end
+        end
+    end
+end)
+
+-- ==========================================
+--  ANIMACIONES Y CONTROL
+-- ==========================================
+task.spawn(function()
+    while true do
+        TweenService:Create(PremiumLabel, TweenInfo.new(1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {TextColor3 = Color3.fromRGB(150, 120, 0)}):Play()
+        task.wait(1)
+    end
+end)
+
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    TweenService:Create(Main, TweenInfo.new(0.4, Enum.EasingStyle.Quart), {Size = minimized and UDim2.new(0, 210, 0, 32) or UDim2.new(0, 210, 0, 95)}):Play()
+    MinBtn.Text = minimized and "+" or "×"
+end)
+
+Toggle.MouseButton1Click:Connect(function()
+    isEnabled = not isEnabled
+    TweenService:Create(Toggle, TweenInfo.new(0.2), {BackgroundColor3 = isEnabled and Color3.fromRGB(255, 215, 0) or Color3.fromRGB(40, 40, 55)}):Play()
+    TweenService:Create(Knob, TweenInfo.new(0.2), {Position = isEnabled and UDim2.fromOffset(20, 3) or UDim2.fromOffset(3, 3)}):Play()
+end)
+
+local drag, dStart, sPos
+Header.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = true; dStart = i.Position; sPos = Main.Position end end)
+UserInputService.InputChanged:Connect(function(i) if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+    local delta = i.Position - dStart
+    Main.Position = UDim2.new(sPos.X.Scale, sPos.X.Offset + delta.X, sPos.Y.Scale, sPos.Y.Offset + delta.Y)
+end end)
+UserInputService.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then drag = false end end)
+
+task.wait(3.5); Main.Visible = true
